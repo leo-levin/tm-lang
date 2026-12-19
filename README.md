@@ -34,7 +34,7 @@ A rule is `state read : write dir next`.
 - If no rule matches, the machine rejects.
 - Machines are written `TM Name { ... }`. The last machine in a file is the one that runs.
 
-## FOR
+## `FOR`
 
 ```
 FOR $b IN [0, 1] { scan $b : $b > scan }
@@ -49,7 +49,7 @@ scan 1 : 1 > scan
 
 Variables/placeholders must always begin with `$`.
 
-## IMPORT
+## `IMPORT`
 
 ```
 TM Twice {
