@@ -27,12 +27,13 @@ The tape is printed with any blanks the head visited, so `_` can appear at the e
 
 A rule is `state read : write dir next`.
 
-- Directions: `<` left, `|` stay, `>` right. `_` is the blank symbol.
-- A state starting with `+` accepts, and one starting with `-` rejects.
-- The first rule of a machine names its start state.
-- When several rules match, the first one in the file wins.
-- If no rule matches, the machine rejects.
-- Machines are written `TM Name { ... }`. The last machine in a file is the one that runs.
+- Direction symbols are `<` for left, `|` for stay, and `>` for right.
+- `_` is the blank symbol.
+- A state starting with `+` halts and accepts, and one starting with `-` halts and rejects.
+- The first rule of a machine is its start state.
+- When several rules match, the first one listed wins.
+- If no rule matches, the machine immediately halts and rejects.
+- Machines are written `TM Name { ... }`.
 
 ## `FOR`
 
@@ -63,6 +64,8 @@ TM Twice {
 `IMPORT M AS e { ... }` splices a copy of machine `M` at that point.
 
 Its states are renamed `e.<state>`, and `e` alone means its start state. The imported machine's accept and reject states are redirected to the states named in the braces. A machine can only import machines defined above it, so there is no recursion.
+
+When there are multiple machines in one file, it is the last machine that runs.
 
 ## Layout
 
