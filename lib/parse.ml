@@ -1,6 +1,8 @@
 open Machine
 open Syntax
 
+let all_chars = List.init 256 Char.chr
+
 let parse_dir = function
   | "<" -> L
   | "|" -> S
@@ -64,19 +66,24 @@ let rec parse_stmts (scope: string list) (toks: string list)
   | "IMPORT" :: m :: "AS" :: alias :: "{" :: "ACCEPT" :: "->" :: a :: ","
       :: "REJECT" :: "->" :: r :: "}" :: rest ->
       let (more, rest') = parse_stmts scope rest in
-      (Import (m, alias, a, r) :: more, rest')
+        (Import (m, alias, a, r) :: more, rest')
   | "FOR" :: var :: "IN" :: "[" :: after_bracket ->
     check_var var;
     let (chars, after_syms) = parse_sym_list after_bracket in
       (match after_syms with
         | "{" :: after_brace ->
           let (body, after_body) = parse_stmts (var :: scope) after_brace in
-          let (more, after_for) = parse_stmts scope after_body in
-          (For (var, chars, body) :: more, after_for)
+            let (more, after_for) = parse_stmts scope after_body in
+              (For (var, chars, body) :: more, after_for)
         | _ -> failwith "expected {")
+  | "FOR" :: "ANY" :: var :: "{" :: rule ->
+    check_var var;
+    let (body, after_body) = parse_stmts (var :: scope) rule in
+      let (more, after_for) = parse_stmts scope after_body in
+        (For (var, all_chars, body) :: more, after_for)
   | s :: r :: ":" :: w :: d :: n :: rest ->
-       let (more, rest') = parse_stmts scope rest in
-       (Rule (parse_rule_text scope [s; r; ":"; w; d; n]) :: more, rest')
+    let (more, rest') = parse_stmts scope rest in
+      (Rule (parse_rule_text scope [s; r; ":"; w; d; n]) :: more, rest')
    | _ -> failwith "bad statement"
 
 let parse_tm (toks: string list) : tm_def * string list =

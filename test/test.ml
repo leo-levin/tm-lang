@@ -60,6 +60,7 @@ let () =
 
 (* programs, run on inputs *)
 
+
 let () =
   expect "incr 0"   incr_def "0"   Acc "1_";
   expect "incr 101" incr_def "101" Acc "110_";
@@ -111,6 +112,10 @@ let () =
   expect_error "bad direction" "TM Main { s 0 : 0 ^ +x }";
   expect_error "unbound variable" "TM M { s $c : 0 > +x }";
   expect_error "variable needs $" "TM M { FOR b IN [0, 1] { s b : b > +x } }";
-  expect_error "digit as variable" "TM M { FOR 0 IN [0, 1] { s 0 : 0 > +x } }"
+  expect_error "digit as variable" "TM M { FOR 0 IN [0, 1] { s 0 : 0 > +x } }";
+
+  expect
+    "FOR ANY"
+    "TM A { s ! : ! | +done  FOR ANY $b { s $b : $b > s } }" "0a_!" Acc "0a_!"
 
 let () = print_endline "tests done"
