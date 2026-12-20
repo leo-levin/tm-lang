@@ -2,16 +2,17 @@ open Machine
 open Syntax
 open Parse
 
-let check_defined (name : string) (rules : rule list) : unit =
-  let defined = List.map (fun r -> r.state) rules in
+let check_defined (name : string) (steps : step list) : unit =
+  let defined = List.map state_of steps in
   List.iter
-    (fun r ->
-      if not (is_accept r.next || is_reject r.next || List.mem r.next defined)
-      then failwith ("in machine " ^ name ^ ": " ^ r.next ^ " is not defined"))
-    rules
+    (fun n ->
+      if not (is_accept n || is_reject n || List.mem n defined)
+      then failwith ("in machine " ^ name ^ ": " ^ n ^ " is not defined")
+    )
+    (List.concat_map nexts_of steps)
 
-let rec expand_defs (table : (string * rule list) list) (defs : tm_def list)
-    : (string * rule list) list =
+let rec expand_defs (table : (string * step list) list) (defs : tm_def list)
+    : (string * step list) list =
   match defs with
     | [] -> table
     | d :: rest ->
@@ -21,7 +22,7 @@ let rec expand_defs (table : (string * rule list) list) (defs : tm_def list)
         expand_defs ((d.name, rules) :: table) rest
 
 
-let parse_program (text : string) : rule list =
+let parse_program (text : string) : step list =
   let defs = parse_defs (tokenize text) in
   match expand_defs [] defs with
   | [] -> failwith "no machines defined"
@@ -30,6 +31,6 @@ let parse_program (text : string) : rule list =
 
 let run_program ?(fuel = 1000) (text : string) (input : string) : outcome * string =
   let rules = parse_program text in
-  let start = (List.hd rules).state in
+  let start = state_of (List.hd rules) in
   let o, t = run ~fuel rules ~start (tape_of_string input) in
     (o, to_string t)

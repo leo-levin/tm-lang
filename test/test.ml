@@ -51,12 +51,12 @@ let () =
      = ([Import ("Incr", "e", "good", "bad")], []));
   check "rename_rules"
     (rename_rules "e" "good" "bad"
-       [ rule "s" '0' '1' R "t";
-         rule "t" '_' '_' S "+done";
-         rule "t" '1' '1' S "-x" ]
-     = [ rule "e" '0' '1' R "e.t";
-         rule "e.t" '_' '_' S "good";
-         rule "e.t" '1' '1' S "bad" ])
+       [ Move (rule "s" '0' '1' R "t");
+         Move (rule "t" '_' '_' S "+done");
+         Move (rule "t" '1' '1' S "-x") ]
+     = [ Move (rule "e" '0' '1' R "e.t");
+         Move (rule "e.t" '_' '_' S "good");
+         Move (rule "e.t" '1' '1' S "bad") ])
 
 (* programs, run on inputs *)
 

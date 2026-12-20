@@ -1,7 +1,28 @@
 type dir = L | S | R
 type rule = {state: string; read: char; write: char; dir: dir; next: string}
 type tape = {left: char list; cur: char; right: char list}
+
+type query = {q_state: string;
+              command: string;
+              accept_state: string;
+              reject_state: string}
+
+type step =
+  | Move of rule
+  | Ask of query
+
+let state_of (s : step) : string =
+  match s with
+  | Move r -> r.state
+  | Ask k -> k.q_state
+
+let nexts_of (s : step) : string list =
+  match s with
+  | Move r -> [r.next]
+  | Ask k -> [k.accept_state; k.reject_state]
+
 type outcome = Acc | Rej | Timeout
+
 
 let blank = '_'
 
@@ -30,15 +51,30 @@ let tape_of_string s =
 let to_string t =
   String.of_seq (List.to_seq (List.rev t.left @ (t.cur :: t.right)))
 
-let run ~(fuel : int) (rules : rule list) ~(start : string) (tape : tape) =
+let ask_oracle (cmd: string) (input: string) : bool =
+  match Sys.command (Filename.quote_command cmd [input]) with
+  | 0 -> true
+  | 10 -> false
+  | n -> failwith ("oracle " ^ cmd ^ " failed with exit code " ^ string_of_int n)
+
+let applies (q : string) (t : tape) (s : step) : bool =
+  match s with
+  | Move r -> r.state = q && r.read = t.cur
+  | Ask k -> k.q_state = q
+
+let run ~(fuel : int) (steps : step list) ~(start : string) (tape : tape) =
   let rec go fuel q t =
   if is_accept q then (Acc, t)
   else if is_reject q then (Rej, t)
   else if fuel = 0 then (Timeout, t)
   else
-    match List.find_opt (fun r -> r.state = q && r.read = t.cur) rules with
-    | None -> (Rej, t)
-    | Some r -> go (fuel - 1) r.next (move r.dir { t with cur = r.write })
+    match List.find_opt (applies q t) steps with
+      | None -> (Rej, t)
+      | Some (Move r) -> go (fuel - 1) r.next (move r.dir { t with cur = r.write })
+      | Some (Ask k) ->
+        let input = String.of_seq (List.to_seq (t.cur :: t.right)) in
+        let next = if ask_oracle k.command input then k.accept_state else k.reject_state in
+        go (fuel - 1) next t
   in
   go fuel start tape
 

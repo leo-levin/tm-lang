@@ -81,6 +81,11 @@ let rec parse_stmts (scope: string list) (toks: string list)
     let (body, after_body) = parse_stmts (var :: scope) rule in
       let (more, after_for) = parse_stmts scope after_body in
         (For (var, all_chars, body) :: more, after_for)
+  | s :: "QUERY" :: cmd :: "{" :: "ACCEPT" :: "->" :: a :: ","
+      :: "REJECT" :: "->" :: r :: "}" :: rest ->
+    let (more, rest') = parse_stmts scope rest in
+    (Query { q_state = s; command = cmd;
+             accept_state = a; reject_state = r } :: more, rest')
   | s :: r :: ":" :: w :: d :: n :: rest ->
     let (more, rest') = parse_stmts scope rest in
       (Rule (parse_rule_text scope [s; r; ":"; w; d; n]) :: more, rest')

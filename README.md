@@ -50,6 +50,17 @@ scan 1 : 1 > scan
 
 Variables/placeholders must always begin with `$`.
 
+### `FOR ANY`
+
+```
+TM Find {
+  scan ! : ! | +found
+  FOR ANY $b { scan $b : $b > scan }
+}
+```
+
+`FOR ANY $b { ... }` is a `FOR` over every character, including the blank `_`. This machine moves right until it finds a `!`. Since the first matching rule wins, put specific rules for a state above its `FOR ANY`, or they will never be used. If the `!` rule were below the `FOR ANY` loop, the machine would go straight past the `!` and run until it timed out.
+
 ## `IMPORT`
 
 ```
@@ -66,6 +77,26 @@ TM Twice {
 Its states are renamed `e.<state>`, and `e` alone means its start state. The imported machine's accept and reject states are redirected to the states named in the braces. A machine can only import machines defined above it, so there is no recursion.
 
 When there are multiple machines in one file, it is the last machine that runs.
+
+## `QUERY`
+
+```
+TM Even {
+  ask QUERY ./even_ones.py { ACCEPT -> +yes, REJECT -> -no }
+}
+```
+
+The line `state QUERY command { ACCEPT -> q_a, REJECT -> q_r }` makes a query to an "oracle", which is any program you can run, in any language.
+
+In `state`, the machine runs `command` with the tape as its only argument, from the head rightwards. It then goes to `q_a` or `q_r` depending on the exit code:
+
+- `0` means yes.
+- `10` means no
+- Anything else is an error, and stops the run.
+
+I've mainly used/tested Python programs as oracles, but in theory it should work for anything.
+
+> **WARNING** Using `QUERY`, a `.tm` file can run other programs, so check files you didn't write first.
 
 ## Layout
 
@@ -88,4 +119,4 @@ dune exec bin/main.exe -- incr.tm 101
 
 ## To-do
 
-`FOR ANY`, `QUERY` (oracles), and multi-tape machines.
+Multi-tape machines.
