@@ -61,6 +61,36 @@ TM Find {
 
 `FOR ANY $b { ... }` is a `FOR` over every character, including the blank `_`. This machine moves right until it finds a `!`. Since the first matching rule wins, put specific rules for a state above its `FOR ANY`, or they will never be used. If the `!` rule were below the `FOR ANY` loop, the machine would go straight past the `!` and run until it timed out.
 
+### Variables as names
+
+For convenience, variables can be used as part of a state name. We oftentimes write states like `carry_0` and `carry_1` to distinguish which symbol we last saw. Instead, we can write
+
+```
+FOR $b IN [0, 1] {
+  pick $b : X > carry_$b
+  FOR $c IN [0, 1] { carry_$b $c : $c > carry_$b }
+  carry_$b _ : $b | +done
+}
+```
+
+which picks up the first symbol, replaces it with `X`, and puts it down at the first blank. On input `01`, this gives `X10`.
+
+A variable must be a whole piece of the name, between underscores: `carry_$b` works, but `carry$b` does not.
+
+The above code would desugar to
+
+```
+pick 0 : X > carry_0
+carry_0 0 : 0 > carry_0
+carry_0 1 : 1 > carry_0
+carry_0 _ : 0 | +done
+
+pick 1 : X > carry_1
+carry_1 0 : 0 > carry_1
+carry_1 1 : 1 > carry_1
+carry_1 _ : 1 | +done
+```
+
 ## `IMPORT`
 
 ```
