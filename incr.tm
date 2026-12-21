@@ -1,5 +1,5 @@
 TM Incr {
-  FOR $b IN [1, 0] { scan $b : $b > scan }
+  FOR $bit IN [1, 0] { scan $bit : $bit > scan }
   scan    _   :   _   <   carry
   carry   0   :   1   |   +done
   carry   1   :   0   <   carry

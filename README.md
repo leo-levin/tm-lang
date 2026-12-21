@@ -2,15 +2,15 @@
 
 I like watching a Turing machine run, but writing one is usually a pain: anything past a toy means lots and lots of nearly identical rules. `tm-lang` gives you some freedom to write interesting Turing machines with syntax that desugars cleanly down to plain rules. For example, here is a machine that checks whether a string of Latin letters (`a-z` and `A-Z`) is a palindrome:
 
-```
+```tm
 TM Palindrome {
-  FOR ALPHA $b {
-    pick $b : _ > carry_$b
-    carry_$b ALPHA : > carry_$b
-    carry_$b _ : < check_$b
-    check_$b $b : _ < back
-    check_$b _ : | +yes
-    check_$b ALPHA : | -no
+  FOR ALPHA $first {
+    pick $first : _ > carry_$first
+    carry_$first ALPHA : > carry_$first
+    carry_$first _ : < check_$first
+    check_$first $first : _ < back
+    check_$first _ : | +yes
+    check_$first ALPHA : | -no
   }
   pick _ : | +yes
   back ALPHA : < back // this creates a rule for each letter
@@ -24,7 +24,7 @@ Written out explicitly, this needs ~5,700 rules. With `tm-lang` we can write it 
 
 We write a plain rule as
 
-```
+```tm
 <state> <read> : <write> <dir> <next>
 ```
 
@@ -37,7 +37,7 @@ That is, in state `<state>`, if the head reads `<read>`, then it should write `<
 
 A Turing machine is just a list of rules (+ a few other details). We define a TM with
 
-```
+```tm
 TM <name> {
 ...
 rules
@@ -49,7 +49,7 @@ The order of the rules matters. The first rule's state is always treated as the 
 
 A machine that increments a binary string by one might be:
 
-```
+```tm
 TM Incr {
   scan 0 : 0 > scan
   scan 1 : 1 > scan
@@ -66,32 +66,32 @@ Note the first two rules just move right without changing anything. That's commo
 
 If a rule writes back the same symbol it read, you can just leave the `<write>` slot empty:
 
-```
+```tm
 scan 0 : > scan
 ```
 
 means the same thing as
 
-```
+```tm
 scan 0 : 0 > scan
 ```
 
 For a rule like this that applies to several symbols (i.e. the first two lines of `Incr`), you can put a list of symbols in the `<read>` slot:
 
-```
+```tm
 scan [0, 1] : > scan
 ```
 
 which expands into one rule per symbol:
 
-```
+```tm
 scan 0 : 0 > scan
 scan 1 : 1 > scan
 ```
 
 With this, `Incr` becomes
 
-```
+```tm
 TM Incr {
   scan [0, 1] : > scan
   scan _ : < carry
@@ -109,7 +109,7 @@ Say we want to check that a string starts and ends with the same symbol. The mac
 
 To do that it has to remember the first symbol, so it needs one set of states per symbol. We could write this machine as:
 
-```
+```tm
 TM Ends {
   start 0 : > carry_0
   start 1 : > carry_1
@@ -126,19 +126,19 @@ TM Ends {
 
 The `_0` and `_1` halves are identical except for the symbol. `FOR` allows you to write them just once:
 
-```
+```tm
 TM Ends {
-  FOR $b IN [0, 1] {
-    start $b : > carry_$b
-    carry_$b [0, 1] : > carry_$b
-    carry_$b _ : < check_$b
-    check_$b $b : | +yes
-    check_$b [0, 1] : | -no
+  FOR $first IN [0, 1] {
+    start $first : > carry_$first
+    carry_$first [0, 1] : > carry_$first
+    carry_$first _ : < check_$first
+    check_$first $first : | +yes
+    check_$first [0, 1] : | -no
   }
 }
 ```
 
-`FOR $b IN [0, 1] { ... }` makes a copy of its body for each symbol in the list, with `$b` replaced by that symbol. Variables start with `$`, and they can be part of a state name: `carry_$b` becomes `carry_0` and `carry_1`. A variable has to be a whole piece of the name between underscores, so `carry_$b` works but `carry$b` doesn't.
+`FOR $first IN [0, 1] { ... }` makes a copy of its body for each symbol in the list, with `$first` replaced by that symbol. Variables start with `$`, and they can be part of a state name: `carry_$first` becomes `carry_0` and `carry_1`. A variable has to be a whole piece of the name between underscores, so `carry_$first` works but `carry$first` doesn't.
 
 Rule order matters here: the `+yes` line catches a match, so the `-no` line only ever sees a mismatch.
 
@@ -152,13 +152,13 @@ The machine `Ends` only works on `0`s and `1`s. If, say, we wanted to check full
 
 Once a machine works, you can reuse it inside another machine.
 
-```
+```tm
 IMPORT <machine> AS <name> { ACCEPT -> <yes>, REJECT -> <no> }
 ```
 
 Here's a machine that adds two to a binary number by running `Incr` twice:
 
-```
+```tm
 TM Incr {
   scan [0, 1] : > scan
   scan _ : < carry
@@ -184,7 +184,7 @@ A machine can only import machines defined above it, so there's no recursion. Wh
 
 A query is written
 
-```
+```tm
 <state> QUERY <program> { ACCEPT -> <yes>, REJECT -> <no> }
 ```
 
@@ -192,7 +192,7 @@ In state `<state>`, the machine runs `<program>` with the tape from the head rig
 
 For example, this machine accepts strings with an even number of `1`s without ever scanning the input:
 
-```
+```tm
 TM Even {
   start QUERY ./even_ones.py { ACCEPT -> +yes, REJECT -> -no }
 }
@@ -206,7 +206,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 - When several rules match, the first one wins. Put specific rules above `ANY` / `ALPHA` / `ALNUM` lines, and put the `_` rule above an `ANY`.
 - If no rule matches, the machine rejects.
-- A variable has to be a whole piece of a state name: `carry_$b` works, `carry$b` doesn't.
+- A variable has to be a whole piece of a state name: `carry_$first` works, `carry$first` doesn't.
 - Lists, `ALPHA`, `ALNUM` and `ANY` in the read slot always write back what they read. To write something else, use `FOR`.
 - A machine can only `IMPORT` machines defined above it, and the last machine in a file is the one that runs.
 - The tape is infinite in both directions.
