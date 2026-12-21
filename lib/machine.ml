@@ -23,6 +23,11 @@ let nexts_of (s : step) : string list =
 
 type outcome = Acc | Rej | Timeout
 
+type config = { q : string; t : tape }
+
+type status =
+  | Running of config * step
+  | Halted  of outcome * config
 
 let blank = '_'
 
@@ -62,21 +67,41 @@ let applies (q : string) (t : tape) (s : step) : bool =
   | Move r -> r.state = q && r.read = t.cur
   | Ask k -> k.q_state = q
 
-let run ~(fuel : int) (steps : step list) ~(start : string) (tape : tape) =
-  let rec go fuel q t =
-  if is_accept q then (Acc, t)
-  else if is_reject q then (Rej, t)
-  else if fuel = 0 then (Timeout, t)
-  else
-    match List.find_opt (applies q t) steps with
-      | None -> (Rej, t)
-      | Some (Move r) -> go (fuel - 1) r.next (move r.dir { t with cur = r.write })
-      | Some (Ask k) ->
-        let input = String.of_seq (List.to_seq (t.cur :: t.right)) in
-        let next = if ask_oracle k.command input then k.accept_state else k.reject_state in
-        go (fuel - 1) next t
+let halts (q : string) : outcome option =
+  if is_accept q then Some Acc
+  else if is_reject q then Some Rej
+  else None
+
+let settle (cfg : config) (fired : step) : status =
+  match halts cfg.q with
+    | Some o -> Halted (o, cfg)
+    | None -> Running (cfg, fired)
+
+let step ~(oracle: string -> string -> bool) (steps: step list) (cfg: config) : status =
+  match halts cfg.q with
+  | Some o -> Halted (o, cfg)
+  | None ->
+    match List.find_opt (applies cfg.q cfg.t) steps with
+    | None -> Halted (Rej, cfg)
+    | Some (Move r as s) ->
+      let t = move r.dir {cfg.t with cur = r.write} in
+        settle {q = r.next; t} s
+    | Some (Ask k as s) ->
+      let input = String.of_seq (List.to_seq (cfg.t.cur :: cfg.t.right)) in
+        let q = if oracle k.command input then k.accept_state else k.reject_state in
+          settle {q; t = cfg.t} s
+
+let run ~fuel ?(oracle = ask_oracle) steps ~start tape =
+  let rec go fuel cfg =
+    match halts cfg.q with
+    | Some o -> (o, cfg.t)
+    | None when fuel = 0 -> (Timeout, cfg.t)
+    | None ->
+      match step ~oracle steps cfg with
+      | Halted (o, c) -> (o, c.t)
+      | Running (c, _) -> go (fuel - 1) c
   in
-  go fuel start tape
+  go fuel { q = start; t = tape }
 
 let show_outcome = function
   | Acc -> "accept"

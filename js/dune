@@ -1,0 +1,4 @@
+(executable
+ (name tm_js)
+ (modes js)
+ (libraries tm js_of_ocaml))

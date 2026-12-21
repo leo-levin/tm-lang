@@ -118,4 +118,55 @@ let () =
   expect "FOR ANY"
     "TM A { s ! : ! | +done  FOR ANY $b { s $b : $b > s } }" "0a_!" Acc "0a_!"
 
+(* read-slot sugar: lists, ANY, and leaving out the write *)
+
+let () =
+  check "no write = write back"
+    (parse_program "TM M { s 0 : > s  s _ : _ | +x }"
+     = parse_program "TM M { s 0 : 0 > s  s _ : _ | +x }");
+  check "list read"
+    (parse_program "TM M { s [0, 1] : > s  s _ : _ | +x }"
+     = parse_program "TM M { s 0 : 0 > s  s 1 : 1 > s  s _ : _ | +x }");
+  check "ANY read"
+    (parse_program "TM M { s ! : ! | +x  s ANY : > s }"
+     = parse_program "TM M { s ! : ! | +x  FOR ANY $b { s $b : $b > s } }");
+  check "list read inside FOR, with variable state names"
+    (parse_program "TM M { FOR $b IN [0, 1] { c_$b [0, 1] : > c_$b  c_$b _ : $b | +x } }"
+     = parse_program
+         "TM M { FOR $b IN [0, 1] { FOR $c IN [0, 1] { c_$b $c : $c > c_$b }  c_$b _ : $b | +x } }");
+  expect "incr with sugar" {|
+    TM Incr {
+      scan [1, 0] : > scan
+      scan _ : < carry
+      carry 0 : 1 | +done
+      carry 1 : 0 < carry
+      carry _ : 1 | +done
+    }|} "101" Acc "110_";
+  check "FOR ALPHA is 52 letters"
+    (List.length (parse_program "TM M { FOR ALPHA $b { s $b : $b > s } }") = 52);
+  check "FOR ALNUM is 62 letters and digits"
+    (List.length (parse_program "TM M { FOR ALNUM $b { s $b : $b > s } }") = 62);
+  check "ALPHA read"
+    (parse_program "TM M { s ALPHA : > s  s _ : _ | +x }"
+     = parse_program "TM M { FOR ALPHA $b { s $b : $b > s }  s _ : _ | +x }");
+  expect "ALPHA skips letters" "TM M { s ALPHA : > s  s _ : _ | +x }" "aZq" Acc "aZq_";
+  expect "ALPHA stops at a digit" "TM M { s ALPHA : > s  s _ : _ | +x }" "ab1" Rej "ab1";
+  expect "ALNUM skips letters and digits" "TM M { s ALNUM : > s  s _ : _ | +x }" "a1Z9" Acc "a1Z9_";
+  expect "ALNUM stops at punctuation" "TM M { s ALNUM : > s  s _ : _ | +x }" "a1!" Rej "a1!";
+  check "comments"
+    (parse_program "// a machine\nTM M { // start\n  s 0 : 1 > s // flip\n  s _ : _ | +x\n}"
+     = parse_program "TM M { s 0 : 1 > s  s _ : _ | +x }");
+  check "comment at end of input" (tokenize "s 0 : 0 > s // done" = ["s"; "0"; ":"; "0"; ">"; "s"]);
+  check "single / is still a symbol" (tokenize "s / : / > s" = ["s"; "/"; ":"; "/"; ">"; "s"]);
+  expect_error "ALPHA read can't have a write" "TM M { s ALPHA : X > s }";
+  expect_error "list read can't have a write" "TM M { s [0, 1] : X > s  s _ : _ | +x }";
+  expect_error "ANY read can't have a write" "TM M { s ANY : X > s }";
+  expect_error "variable in read list" "TM M { FOR $b IN [0, 1] { s [$b] : > +x } }";
+  expect_error "list read, bad direction" "TM M { s [0, 1] : ^ +x }";
+  expect_error "no write, bad direction" "TM M { s 0 : ^ +x }";
+  expect_error "no write needs the colon" "TM M { s 0 > s  s _ : _ | +x }";
+  expect_error "list read needs the colon" "TM M { s [0, 1] > s  s _ : _ | +x }";
+  expect_error "ANY read needs the colon" "TM M { s ANY > s }";
+  expect "writing a direction symbol" "TM M { s 0 : > > t  t _ : _ | +x }" "0" Acc ">_"
+
 let () = print_endline "tests done"

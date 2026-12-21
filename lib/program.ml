@@ -3,10 +3,11 @@ open Syntax
 open Parse
 
 let check_defined (name : string) (steps : step list) : unit =
-  let defined = List.map state_of steps in
+  let defined = Hashtbl.create 1024 in
+  List.iter (fun s -> Hashtbl.replace defined (state_of s) ()) steps;
   List.iter
     (fun n ->
-      if not (is_accept n || is_reject n || List.mem n defined)
+      if not (is_accept n || is_reject n || Hashtbl.mem defined n)
       then failwith ("in machine " ^ name ^ ": " ^ n ^ " is not defined")
     )
     (List.concat_map nexts_of steps)
