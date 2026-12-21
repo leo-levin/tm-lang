@@ -1,3 +1,3 @@
 TM Even {
-  ask QUERY ./even_ones.py { ACCEPT -> +yes, REJECT -> -no }
+  start QUERY ./even_ones.py { ACCEPT -> +yes, REJECT -> -no }
 }

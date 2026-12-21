@@ -1,6 +1,6 @@
 # tm-lang
 
-I like watching a Turing machine run, but writing one is usually a pain: anything past a toy means lots and lots of nearly identical rules. `tm-lang` gives you some freedom to write interesting Turing machines with syntax that desugars cleanly down to plain rules. For example, here is a machine that checks whether a string of latin characters (`a-z` and `A-Z`) is a palindrome:
+I like watching a Turing machine run, but writing one is usually a pain: anything past a toy means lots and lots of nearly identical rules. `tm-lang` gives you some freedom to write interesting Turing machines with syntax that desugars cleanly down to plain rules. For example, here is a machine that checks whether a string of Latin letters (`a-z` and `A-Z`) is a palindrome:
 
 ```
 TM Palindrome {
@@ -18,17 +18,17 @@ TM Palindrome {
 }
 ```
 
-Written out explicitly, this needs ~5,600 rules. With `tm-lang` we can write it in 13 lines, in a way that (I hope) is clear to read and think about.
+Written out explicitly, this needs ~5,700 rules. With `tm-lang` we can write it in 13 lines, in a way that (I hope) is clear to read and think about.
 
-## plain Rules
+## plain rules
 
 We write a plain rule as
 
 ```
-<state> <read symbol> : <write symbol> <direction> <new state>
+<state> <read> : <write> <dir> <next>
 ```
 
-I.e. in state `<state>`, if the head reads `<read>`, then it should write `<write>`, move in `<dir>`, and then go to state `<new state>`.
+That is, in state `<state>`, if the head reads `<read>`, then it should write `<write>`, move in `<dir>`, and then go to state `<next>`.
 
 - `<dir>` can be `<` (left), `>` (right), or `|` (stay)
 - `_` is the blank symbol for an empty tape cell
@@ -113,7 +113,7 @@ To do that it has to remember the first symbol, so it needs one set of states pe
 TM Ends {
   start 0 : > carry_0
   start 1 : > carry_1
-  carry_0 [0, 1] : > carry_0 \\shorthand
+  carry_0 [0, 1] : > carry_0 // shorthand
   carry_0 _ : < check_0
   check_0 0 : | +yes
   check_0 1 : | -no
@@ -124,7 +124,7 @@ TM Ends {
 }
 ```
 
-The `_0` and `_1` halves are identical except for the suffix of the state. `FOR` allows you to write them just once:
+The `_0` and `_1` halves are identical except for the symbol. `FOR` allows you to write them just once:
 
 ```
 TM Ends {
@@ -144,7 +144,7 @@ Rule order matters here: the `+yes` line catches a match, so the `-no` line only
 
 ## bigger alphabets
 
-The machine `Ends` only works on `0`s and `1`s. If, say, we wanted to check full words instead, we'd have to write `[a, b, ..., z, A, B,..., Z]` instead of `[0, 1]`. The macro `ALPHA` stands for every letter `a-z` and `A-Z`, while `ALNUM` is `ALPHA` along with the digits `0` through `9`. `ANY` is every character including the blank `_`. Since `ANY` matches `_`, put any rule for `_` above it.
+The machine `Ends` only works on `0`s and `1`s. If, say, we wanted to check full words instead, we'd have to write `[a, b, ..., z, A, B, ..., Z]` instead of `[0, 1]`. The macro `ALPHA` stands for every letter `a-z` and `A-Z`, while `ALNUM` is `ALPHA` along with the digits `0` through `9`. `ANY` is every character including the blank `_`. Since `ANY` matches `_`, put any rule for `_` above it.
 
 > That is everything the original `Palindrome` example needed!
 
@@ -174,7 +174,7 @@ TM Twice {
 }
 ```
 
-`IMPORT Incr AS first { ... }` pastes a copy of `Incr` inside of `Twice`. Its start state is renamed `first`, and its other states get prefixed with `first.`, like `first.carry`. That's why start can hand off to it with `| first`. The braces say where `first`'s accept and reject states should go: when `first` accepts, the machine moves on to `second`, the second copy of `Incr`.
+`IMPORT Incr AS first { ... }` pastes a copy of `Incr` inside of `Twice`. Its start state is renamed `first`, and its other states get prefixed with `first.`, like `first.carry`. That's why `start` can hand off to it with `| first`. The braces say where `first`'s accept and reject states should go: when `first` accepts, the machine moves on to `second`, the second copy of `Incr`.
 
 A machine can only import machines defined above it, so there's no recursion. When a file has several machines, the last one is the one that runs.
 
@@ -204,7 +204,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 ## gotchas
 
-- When several rules match, the first one wins. Put specific rules above `ANY` / `ALPHA` / `ALNUM` lines, and put the `_` rule above an ANY.
+- When several rules match, the first one wins. Put specific rules above `ANY` / `ALPHA` / `ALNUM` lines, and put the `_` rule above an `ANY`.
 - If no rule matches, the machine rejects.
 - A variable has to be a whole piece of a state name: `carry_$b` works, `carry$b` doesn't.
 - Lists, `ALPHA`, `ALNUM` and `ANY` in the read slot always write back what they read. To write something else, use `FOR`.
@@ -213,7 +213,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 ## running it
 
-Try it in the browser at leo-levin.com/tm-lang (https://leo-levin.com/tm-lang/), or locally:
+Try it in the browser at [leo-levin.com/tm-lang](https://leo-levin.com/tm-lang/), or locally:
 
 ```
 dune build
@@ -221,7 +221,7 @@ dune test
 dune exec bin/main.exe -- incr.tm 101
 ```
 
-## Layout
+## layout
 
 ```
 lib/machine.ml tape and interpreter
@@ -229,9 +229,10 @@ lib/syntax.ml AST, FOR expansion, IMPORT renaming
 lib/parse.ml tokenizer and parser
 lib/program.ml checks, machine table, parse_program, run_program
 bin/main.ml command-line runner
+js/tm_js.ml browser build for the playground (js_of_ocaml)
 test/test.ml tests
 ```
 
-## To-do
+## to-do
 
 Multi-tape machines.
