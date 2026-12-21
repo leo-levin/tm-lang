@@ -40,7 +40,7 @@ A Turing machine is just a list of rules (+ a few other details). We define a TM
 ```tm
 TM <name> {
 ...
-rules
+<rules>
 ...
 }
 ```
