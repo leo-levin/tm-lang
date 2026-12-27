@@ -215,22 +215,47 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 Try it in the browser at [leo-levin.com/tm-lang](https://leo-levin.com/tm-lang/), or locally:
 
+There are two versions of the language, one in Koka and one in OCaml. They run the same programs.
+
+Koka:
+
 ```
+cd koka
+koka -o tm main.kk
+./tm ../examples/incr.tm 101
+```
+
+OCaml:
+
+```
+cd ocaml
 dune build
 dune test
-dune exec bin/main.exe -- incr.tm 101
+dune exec bin/main.exe -- ../examples/incr.tm 101
 ```
+
+`even.tm` looks for its oracle in the folder you run it from, so run that one from inside `examples`.
 
 ## layout
 
 ```
-lib/machine.ml tape and interpreter
-lib/syntax.ml AST, FOR expansion, IMPORT renaming
-lib/parse.ml tokenizer and parser
-lib/program.ml checks, machine table, parse_program, run_program
-bin/main.ml command-line runner
-js/tm_js.ml browser build for the playground (js_of_ocaml)
-test/test.ml tests
+examples/ example programs, and an oracle for even.tm
+
+koka/machine.kk tape and interpreter
+koka/syntax.kk AST, FOR expansion, IMPORT renaming
+koka/parser.kk parser
+koka/tree.kk search tree, used to check state names
+koka/program.kk checks, machine table, parse-program, run-program
+koka/main.kk command-line runner
+koka/web.kk browser entry point
+
+ocaml/lib/machine.ml tape and interpreter
+ocaml/lib/syntax.ml AST, FOR expansion, IMPORT renaming
+ocaml/lib/parse.ml tokenizer and parser
+ocaml/lib/program.ml checks, machine table, parse_program, run_program
+ocaml/bin/main.ml command-line runner
+ocaml/js/tm_js.ml browser build for the playground (js_of_ocaml)
+ocaml/test/test.ml tests
 ```
 
 ## to-do
