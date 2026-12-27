@@ -125,7 +125,7 @@ fun variable() : <parse,exn> string
   val tok = token()
   match tok.list
     Cons('$', Cons(_, _)) -> tok
-    _ -> throw("expected a variable like $x or an alphabet, but found: " ++ tok)
+    _ -> throw("expected a variable like $x, but found: " ++ tok)
 
 effect alphabets
   fun find-alphabet(name : string) : maybe<list<char>>
@@ -143,18 +143,6 @@ fun char-class() : <parse,alphabets> list<char>
         Just(chars) -> chars
         Nothing -> fail("unknown alphabet: " ++ tok)
 
-
-fun class-loop() : <parse,exn,alphabets> (string, list<char>)
-  val chars = char-class()
-  val v = variable()
-  (v, chars)
-
-fun list-loop() : <parse,exn> (string, list<char>)
-  val v = variable()
-  keyword("IN")
-  val chars = sym-list()
-  (v,chars)
-
 fun read-loop() : <parse,exn,alphabets> stmt
   val state = token()
   val chars = first-of([sym-list, char-class])
@@ -166,7 +154,13 @@ fun read-loop() : <parse,exn,alphabets> stmt
 
 fun for-stmt(scope : list<string>) : <parse,pure,alphabets> stmt
   keyword("FOR")
-  val (v, chars) = first-of([class-loop, list-loop])
+  val v = variable()
+  keyword("IN")
+  val chars = first-of([
+    sym-list,
+    char-class,
+    { throw("expected a list or an alphabet after IN") }
+  ])
   val body = block(Cons(v, scope))
   For(v, chars, body)
 

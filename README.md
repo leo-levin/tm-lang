@@ -4,7 +4,7 @@ I like watching a Turing machine run, but writing one is usually a pain: anythin
 
 ```tm
 TM Palindrome {
-  FOR ALPHA $first {
+  FOR $first IN ALPHA {
     pick $first : _ > carry_$first
     carry_$first ALPHA : > carry_$first
     carry_$first _ : < check_$first
@@ -154,7 +154,7 @@ You can also name your own list with `ALPHABET`, and then use the name anywhere 
 ALPHABET BITS = [0, 1]
 
 TM Ends {
-  FOR BITS $first {
+  FOR $first IN BITS {
     start $first : > carry_$first
     carry_$first BITS : > carry_$first
     carry_$first _ : < check_$first
@@ -233,7 +233,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 Try it in the browser at [leo-levin.com/tm-lang](https://leo-levin.com/tm-lang/), or locally:
 
-There are two versions of the language, one in Koka and one in OCaml. They run the same programs, except that only the Koka one has `ALPHABET`.
+There are two versions of the language, one in Koka and one in OCaml. They run the same programs, with two differences: only the Koka one has `ALPHABET`, and the OCaml one writes `FOR ALPHA $x` instead of `FOR $x IN ALPHA`.
 
 Koka:
 
