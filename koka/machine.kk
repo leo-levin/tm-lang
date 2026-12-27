@@ -109,23 +109,22 @@ pub fun settle(cfg : config, fired : step) : status {
   }
 }
 
-pub fun step(steps : list<step>, cfg : config) : <oracle> status {
-  match halts(cfg.state) {
+pub fun step(steps : list<step>, cfg : config) : <oracle,choice> status
+  match halts(cfg.state)
     Just(o) -> Halted(o, cfg)
     Nothing ->
-      match steps.find(fn(s) applies(cfg.state, cfg.tape, s)) {
-        Nothing -> Halted(Rej, cfg)
-        Just(s) -> settle(fire(s, cfg), s)
-      }
-  }
-}
+      match steps.filter(fn(s) applies(cfg.state, cfg.tape, s))
+        Nil -> Halted(Rej, cfg)
+        matching ->
+          val s = pick-rule(matching)
+          settle(fire(s, cfg), s)
 
 pub fun run(steps : list<step>,
             start : string,
             t : tape,
-            fuel : int = 1000) : <oracle,div> (outcome, tape) {
+            fuel : int = 1000) : <oracle,choice,div> (outcome, tape) {
 
-  fun go(n : int, cfg : config) : <oracle,div> (outcome, tape) {
+  fun go(n : int, cfg : config) : <oracle,choice,div> (outcome, tape) {
     if n == 0 then (Timeout, cfg.tape)
     else match step(steps, cfg) {
       Halted(o, c) -> (o, c.tape)
@@ -154,3 +153,29 @@ pub fun outcome/show(o : outcome) : string
     Acc -> "accept"
     Rej -> "reject"
     Timeout -> "timed out"
+
+pub effect choice
+  ctl pick-rule(matching : list<step>) : step
+
+pub fun first-rule(action : () -> <choice,exn|e> a) : <exn|e> a
+  with handler
+    ctl pick-rule(matching)
+      match matching
+        Cons(s, _) -> resume(s)
+        Nil -> throw("no rule to pick")
+  action()
+
+
+pub fun try-all(action : () -> <choice,pure|e> (outcome, a)) : <pure|e> (outcome, a)
+  with handler
+    ctl pick-rule(matching)
+      fun go(rules)
+        match rules
+          Nil -> throw("no rule to pick")
+          Cons(s, Nil) -> resume(s)
+          Cons(s, rest) ->
+            match resume(s)
+              (Acc, t) -> (Acc, t)
+              _ -> go(rest)
+      go(matching)
+  action()

@@ -20,15 +20,17 @@ fun expand-defs(table : list<(string, list<step>)>, defs : list<tm-def>) : <pure
       check-defined(d.name, steps)
       expand-defs(Cons((d.name, steps), table), rest)
 
-pub fun parse-program(text : string) : <pure> list<step>
-  match expand-defs([], parse-defs(text))
-    Nil -> throw("no machines defined")
-    Cons((_, steps), _) -> steps
+pub fun parse-program(text : string) : <pure> (bool, list<step>)
+  val defs = parse-defs(text)
+  match (expand-defs([], defs), defs.last)
+    (Cons((_, steps), _), Just(d)) -> (d.nondet, steps)
+    _ -> throw("no machines defined")
 
 pub fun run-program(text : string, input : string, fuel : int = 1000) : <oracle,pure> (outcome, string)
-  val steps = parse-program(text)
+  val (nondet, steps) = parse-program(text)
   match steps
     Nil -> throw("the machine is empty")
     Cons(first, _) ->
-      val (result, t) = run(steps, first.state-of, string-to-tape(input), fuel)
+      fun go() run(steps, first.state-of, string-to-tape(input), fuel)
+      val (result, t) = if nondet then try-all(go) else first-rule(go)
       (result, tape-to-string(t))

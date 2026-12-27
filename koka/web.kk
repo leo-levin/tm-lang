@@ -65,7 +65,7 @@ pub fun next(p : loaded, s : snapshot) : div snapshot
   if s.status != "running" then s else
     val r = try
       with handler { fun ask-oracle(cmd, input) throw("QUERY isn't available in the browser") }
-      step(p.steps, s.cfg)
+      first-rule { step(p.steps, s.cfg) }
     match r
       Error(e) -> snap(s.cfg, "error", s.steps, "", e.message)
       Ok(Running(c, fired)) -> snap(c, "running", s.steps + 1, fired.show)

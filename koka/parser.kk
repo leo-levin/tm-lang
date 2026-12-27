@@ -192,10 +192,13 @@ fun alphabet() : <parse> (string, list<char>)
   (name, chars)
 
 fun tm() : <parse,pure,alphabets> tm-def
-  keyword("TM")
+  val nondet = first-of([
+    { keyword("TM"); False },
+    { keyword("NTM"); True }
+  ])
   val name = token()
   val body = block([])
-  Tm-def(name, body)
+  Tm-def(nondet, name, body)
 
 fun program() : <parse,pure> list<tm-def>
   skip()

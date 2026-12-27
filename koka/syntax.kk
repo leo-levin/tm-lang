@@ -18,6 +18,7 @@ pub type stmt
   Query-stmt(q : query)
 
 pub struct tm-def
+  nondet : bool
   name : string
   body : list<stmt>
 
