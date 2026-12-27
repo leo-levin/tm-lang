@@ -1,0 +1,177 @@
+// Byte slices
+//
+// Todo: add iteration (foreach, prev, next etc)
+module interface std/core/bslice
+ 
+//------------------------------
+//#kki: import declarations
+ 
+import std/core/debug = std/core/debug = "";
+import std/core/bytes = std/core/bytes = "";
+import std/core/types = std/core/types = "";
+import std/core/int = std/core/int = "";
+import std/core/exn = std/core/exn = "";
+import std/core/list = std/core/list = "";
+import std/core/hnd = std/core/hnd inline = "";
+ 
+//------------------------------
+//#kki: external imports
+ 
+ 
+//------------------------------
+//#kki: fixity declarations
+ 
+ 
+//------------------------------
+//#kki: local imported aliases
+ 
+ 
+//------------------------------
+//#kki: type declarations
+ 
+// A byte slice represents a range of bytes in a `:bytes` type.
+pub value{0,3,8} type bslice[25,1,28,13] {
+  // A byte slice represents a range of bytes in a `:bytes` type.
+  con Bslice[25,23,25,28](backing-bytes: std/core/types/bytes, start: std/core/types/int, len: std/core/types/int){0,3,8} : (backing-bytes : std/core/types/bytes, start : std/core/types/int, len : std/core/types/int) -> bslice = 1;
+};
+ 
+//------------------------------
+//#kki: declarations
+ 
+// Automatically generated. Retrieves the `backing-bytes` constructor field of the `:bslice` type.
+fun bslice/backing-bytes[26,3,26,15] : (^ bslice : bslice) -> std/core/types/bytes;
+// Automatically generated. Retrieves the `start` constructor field of the `:bslice` type.
+fun bslice/start[27,3,27,7] : (^ bslice : bslice) -> std/core/types/int;
+// Automatically generated. Retrieves the `len` constructor field of the `:bslice` type.
+fun bslice/len[28,3,28,5] : (^ bslice : bslice) -> std/core/types/int;
+pub fun bslice/@copy[25,23,25,28] : (@this : bslice, backing-bytes : (std/core/types/@optional :: V -> V)<std/core/types/bytes>, start : (std/core/types/@optional :: V -> V)<std/core/types/int>, len : (std/core/types/@optional :: V -> V)<std/core/types/int>) -> bslice;
+// An empty byte slice
+pub val empty[32,9,32,13] : bslice;
+// Is a slice empty?
+pub fun is-empty[35,9,35,16] : (slice : bslice) -> std/core/types/bool;
+// Create a byte slice from bytes
+pub fun slice[39,9,39,13] : (b : std/core/types/bytes) -> bslice;
+// View of the first `n` bytes
+pub fun first[43,9,43,13] : (b : std/core/types/bytes, n : (std/core/types/@optional :: V -> V)<std/core/types/int>) -> bslice;
+// View of the last `n` bytes
+pub fun last[47,9,47,12] : (b : std/core/types/bytes, n : (std/core/types/@optional :: V -> V)<std/core/types/int>) -> bslice;
+// Get the bytes referenced by the slice
+pub fun bytes[54,9,54,13] : (@pat-x54_16 : bslice) -> std/core/types/bytes;
+// If the slice is not empty,
+// return the first byte, and a new slice that is advanced by 1.
+pub fun next[59,9,59,12] : (@pat-x59_15 : bslice) -> (std/core/types/maybe2 :: (V, V) -> V)<std/core/types/int,bslice>;
+// O(1). Advance the start position of a byte slice by `count` bytes
+// up to the end of the byte array.
+// A negative `count` advances the start position backwards up to index 0.
+pub fun advance[67,9,67,15] : (@pat-x67_18 : bslice, count : std/core/types/int) -> bslice;
+// O(1). Extend a byte slice range by `count` bytes up to the end of the byte slice.
+// A negative `count` shrinks the slice up to the empty slice.
+pub fun extend[75,9,75,14] : (@pat-x75_17 : bslice, count : std/core/types/int) -> bslice;
+// Truncates a slice to length 0
+pub fun truncate[81,9,81,16] : (@pat-x81_19 : bslice) -> bslice;
+// O(1). Drop the first `n` bytes of the slice. Identity for `n<=0`.
+pub fun drop[85,9,85,12] : (@pat-x85_15 : bslice, n : std/core/types/int) -> bslice;
+// O(1). Take the first `n` bytes of the slice.
+pub fun take[93,9,93,12] : (@pat-x93_15 : bslice, n : std/core/types/int) -> bslice;
+// O(1). Get a subslice of `len` bytes from `start` in a given byte slice.
+pub fun subslice[98,9,98,16] : (@pat-x98_19 : bslice, start : std/core/types/int, len : std/core/types/int) -> bslice;
+// O(1). Return the byte slice from the start of the bytes up to the
+// start of the `slice` argument.
+pub fun before[105,9,105,14] : (@pat-x105_17 : bslice) -> bslice;
+// O(1). Return the byte slice from the end of the `slice` argument
+// to the end of the byte array.
+pub fun after[110,9,110,13] : (@pat-x110_16 : bslice) -> bslice;
+// monadic lift
+fun @mlift-index@10079[1,0,1,0] : (b : std/core/types/bytes, i : std/core/types/int, start : std/core/types/int, @c-x10075 : ()) -> std/core/types/int;
+// Get's the byte at the offset `i`
+pub fun @index[116,9,116,14] : (^ @pat-x116_18 : bslice, i : std/core/types/int) -> <(std/core/types/handled :: ((E, V) -> V) -> X)<(std/core/exn/exn :: (E, V) -> V)>> std/core/types/int;
+ 
+//------------------------------
+//#kki: external declarations
+ 
+ 
+//------------------------------
+//#kki: inline definitions
+ 
+//.inline-section
+inline borrow "^" fun bslice/backing-bytes // inline size: 0
+  = fn(bslice: bslice){
+    match (bslice) {
+      ((@skip std/core/bslice/Bslice((@x: std/core/types/bytes) : std/core/types/bytes, (@pat@0: std/core/types/int) : std/core/types/int, (@pat@1: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+         -> @x;
+    };
+  };
+inline borrow "^" fun bslice/start // inline size: 0
+  = fn(bslice: bslice){
+    match (bslice) {
+      ((@skip std/core/bslice/Bslice((@pat@0: std/core/types/bytes) : std/core/types/bytes, (@x: std/core/types/int) : std/core/types/int, (@pat@1: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+         -> @x;
+    };
+  };
+inline borrow "^" fun bslice/len // inline size: 0
+  = fn(bslice: bslice){
+    match (bslice) {
+      ((@skip std/core/bslice/Bslice((@pat@0: std/core/types/bytes) : std/core/types/bytes, (@pat@1: std/core/types/int) : std/core/types/int, (@x: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+         -> @x;
+    };
+  };
+fun bslice/@copy // inline size: 4
+  = fn(@this: bslice, backing-bytes: (std/core/types/@optional :: V -> V)<std/core/types/bytes>, start: (std/core/types/@optional :: V -> V)<std/core/types/int>, len: (std/core/types/@optional :: V -> V)<std/core/types/int>){
+    std/core/bslice/Bslice((match (backing-bytes) {
+        ((std/core/types/@OptArg((@uniq-backing-bytes@62: std/core/types/bytes) : std/core/types/bytes) : (std/core/types/@optional :: V -> V)<std/core/types/bytes> ) as @pat: ((std/core/types/@optional :: V -> V)<std/core/types/bytes>))
+           -> @uniq-backing-bytes@62;
+        ((@skip std/core/types/@NoOptArg() : (std/core/types/@optional :: V -> V)<std/core/types/bytes> ) as @pat@0: ((std/core/types/@optional :: V -> V)<std/core/types/bytes>))
+           -> (match (@this) {
+            ((@skip std/core/bslice/Bslice((@x: std/core/types/bytes) : std/core/types/bytes, (@pat@0@0: std/core/types/int) : std/core/types/int, (@pat@1@0: std/core/types/int) : std/core/types/int) : bslice ) as @pat@1: bslice)
+               -> @x;
+          });
+      }), (match (start) {
+        ((std/core/types/@OptArg((@uniq-start@70: std/core/types/int) : std/core/types/int) : (std/core/types/@optional :: V -> V)<std/core/types/int> ) as @pat@1@1: ((std/core/types/@optional :: V -> V)<std/core/types/int>))
+           -> @uniq-start@70;
+        ((@skip std/core/types/@NoOptArg() : (std/core/types/@optional :: V -> V)<std/core/types/int> ) as @pat@2: ((std/core/types/@optional :: V -> V)<std/core/types/int>))
+           -> (match (@this) {
+            ((@skip std/core/bslice/Bslice((@pat@0@1: std/core/types/bytes) : std/core/types/bytes, (@x@0: std/core/types/int) : std/core/types/int, (@pat@1@2: std/core/types/int) : std/core/types/int) : bslice ) as @pat@3: bslice)
+               -> @x@0;
+          });
+      }), (match (len) {
+        ((std/core/types/@OptArg((@uniq-len@78: std/core/types/int) : std/core/types/int) : (std/core/types/@optional :: V -> V)<std/core/types/int> ) as @pat@3@0: ((std/core/types/@optional :: V -> V)<std/core/types/int>))
+           -> @uniq-len@78;
+        ((@skip std/core/types/@NoOptArg() : (std/core/types/@optional :: V -> V)<std/core/types/int> ) as @pat@4: ((std/core/types/@optional :: V -> V)<std/core/types/int>))
+           -> (match (@this) {
+            ((@skip std/core/bslice/Bslice((@pat@0@2: std/core/types/bytes) : std/core/types/bytes, (@pat@1@3: std/core/types/int) : std/core/types/int, (@x@1: std/core/types/int) : std/core/types/int) : bslice ) as @pat@5: bslice)
+               -> @x@1;
+          });
+      }));
+  };
+fun is-empty // inline size: 1
+  = fn(slice@0: bslice){
+    std/core/int/(<=)((match (slice@0) {
+        ((@skip std/core/bslice/Bslice((@pat@0: std/core/types/bytes) : std/core/types/bytes, (@pat@1: std/core/types/int) : std/core/types/int, (@x: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+           -> @x;
+      }), 0);
+  };
+fun slice // inline size: 3
+  = fn(b: std/core/types/bytes){
+    std/core/bslice/Bslice(b, 0, (std/core/int/#ssize_t/int((std/core/bytes/prim-length(b)))));
+  };
+fun bytes // inline size: 3
+  = fn(@pat-x54_16: bslice){
+    match (@pat-x54_16) {
+      ((@skip std/core/bslice/Bslice((b: std/core/types/bytes) : std/core/types/bytes, (start: std/core/types/int) : std/core/types/int, (len: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+         -> std/core/bytes/subbytes(b, (std/core/types/@OptArg<std/core/types/int>(start)), (std/core/types/@OptArg<std/core/types/int>(len)));
+    };
+  };
+fun truncate // inline size: 1
+  = fn(@pat-x81_19: bslice){
+    match (@pat-x81_19) {
+      ((@skip std/core/bslice/Bslice((b: std/core/types/bytes) : std/core/types/bytes, (start: std/core/types/int) : std/core/types/int, (@pat@0: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+         -> std/core/bslice/Bslice(b, start, 0);
+    };
+  };
+fun before // inline size: 1
+  = fn(@pat-x105_17: bslice){
+    match (@pat-x105_17) {
+      ((@skip std/core/bslice/Bslice((b: std/core/types/bytes) : std/core/types/bytes, (start: std/core/types/int) : std/core/types/int, (@pat@0: std/core/types/int) : std/core/types/int) : bslice ) as @pat: bslice)
+         -> std/core/bslice/Bslice(b, 0, start);
+    };
+  };
