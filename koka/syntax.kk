@@ -69,12 +69,17 @@ pub fun rename-rules(alias-name : string, accept-to : string, reject-to : string
                           acc = rename-next(k.acc),
                           rej = rename-next(k.rej)))
 
+fun gather(xs : list<a>, f : a -> e list<b>) : e list<b>
+  val backwards = xs.foldl([]) fn(acc, x)
+    f(x).foldl(acc) fn(so-far, y) Cons(y, so-far)
+  backwards.reverse
+
 pub fun expand(defs : list<(string, list<step>)>, env : list<(string, char)>, stmts : list<stmt>) : <div,exn> list<step>
-  stmts.flatmap fn(s)
+  stmts.gather fn(s)
     match s
       Rule-stmt(r) -> [Move(expand-rule(env,r))]
       For(v, chars, body) ->
-        chars.flatmap fn(c)
+        chars.gather fn(c)
           expand(defs, Cons((v, c), env), body)
       Import(m, a, acc, rej) ->
         match defs.lookup( fn(n) n == m)

@@ -1,20 +1,42 @@
 import std/text/parse
 import machine
 import syntax
+import std/core/undiv
+
+fun attempt( p :() -> <parse|e> a) : <parse|e> maybe<a>
+  match parse(current-input(), fn() mask behind<parse>{p ()})
+    ParseOk(x, rest) -> satisfy(fn(_) Just((x, rest)))
+    ParseError(_, _) -> Nothing
+
+fun first-of(ps : list<() -> <parse|e> a>) : <parse|e> a
+  match ps
+    Nil -> fail("nothing matched")
+    Cons(p, rest) ->
+      match attempt(p)
+        Just(x) -> x
+        Nothing -> first-of(rest)
+
+fun repeat-acc(p : () -> <parse|e> a, acc : list<a>) : <parse|e> list<a>
+  match attempt(p)
+    Just(x) -> repeat-acc(pretend-decreasing(p), Cons(x, acc))
+    Nothing -> acc.reverse
+
+fun zero-or-more(p : () -> <parse|e> a) : <parse|e> list<a>
+  repeat-acc(p, [])
 
 
 fun comment() : <parse> ()
   char('/')
   char('/')
-  many { none-of("\n") }
+  zero-or-more { none-of("\n") }
   ()
 
 fun skip() : <parse> ()
-  many { choose([ { white(); () }, comment ]) }
+  zero-or-more { first-of([ { white(); () }, comment ]) }
   ()
 
 fun token() : <parse> string
-  val tok = choose([
+  val tok = first-of([
     { one-of("{}[],").string },
     { none-of-many1(" \n\t{}[],") }
   ])
@@ -64,7 +86,7 @@ fun rule (scope : list<string>) : <parse, exn> rule-text
   if state == "}" then fail("end of block")
   val read = sym(scope)
   keyword(":")
-  val (write, d) = choose([
+  val (write, d) = first-of([
     { full-action(scope) },
     { (read, direction()) }
   ])
@@ -128,7 +150,7 @@ fun list-loop() : <parse,exn> (string, list<char>)
 
 fun read-loop() : <parse,exn> stmt
   val state = token()
-  val chars = choose([sym-list, char-class])
+  val chars = first-of([sym-list, char-class])
   keyword(":")
   val d = direction()
   val next = token()
@@ -137,12 +159,12 @@ fun read-loop() : <parse,exn> stmt
 
 fun for-stmt(scope : list<string>) : <parse,exn,div> stmt
   keyword("FOR")
-  val (v, chars) = choose([class-loop, list-loop])
+  val (v, chars) = first-of([class-loop, list-loop])
   val body = block(Cons(v, scope))
   For(v, chars, body)
 
 fun stmt(scope : list<string>) : <parse,pure> stmt
-  choose([
+  first-of([
     { for-stmt(scope) },
     import-stmt,
     query-stmt,
@@ -152,8 +174,12 @@ fun stmt(scope : list<string>) : <parse,pure> stmt
 
 fun block(scope : list<string>) : <parse,pure> list<stmt>
   keyword("{")
-  val body = many { stmt(scope) }
-  keyword("}")
+  val body = zero-or-more { stmt(scope) }
+  val line = current-input().string.split("\n").head("")
+  first-of([
+    { keyword("}") },
+    { throw(if line == "" then "missing }" else "can't understand: " ++ line) }
+  ])
   body
 
 fun tm() : <parse,pure> tm-def
@@ -164,7 +190,7 @@ fun tm() : <parse,pure> tm-def
 
 fun program() : <parse, pure> list<tm-def>
   skip()
-  many(tm)
+  zero-or-more(tm)
 
 pub fun parse-defs(text : string) : <pure> list<tm-def>
   match parse-eof(text.slice, program).either
