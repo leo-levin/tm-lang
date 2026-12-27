@@ -127,17 +127,24 @@ fun variable() : <parse,exn> string
     Cons('$', Cons(_, _)) -> tok
     _ -> throw("variable names start with $: " ++ tok)
 
+effect alphabets
+  fun find-alphabet(name : string) : maybe<list<char>>
+
 val all-chars = list(0, 255).map(fn(i) i.char)
 
-fun char-class() : <parse> list<char>
+fun char-class() : <parse,alphabets> list<char>
   val tok = token()
   match tok
     "ANY" -> all-chars
     "ALPHA" -> all-chars.filter(is-alpha)
     "ALNUM" -> all-chars.filter(is-alpha-num)
-    _ -> fail("expected ANY, ALPHA, or ALNUM")
+    _ ->
+      match find-alphabet(tok)
+        Just(chars) -> chars
+        Nothing -> fail("unknown alphabet: " ++ tok)
 
-fun class-loop() : <parse,exn> (string, list<char>)
+
+fun class-loop() : <parse,exn,alphabets> (string, list<char>)
   val chars = char-class()
   val v = variable()
   (v, chars)
@@ -148,7 +155,7 @@ fun list-loop() : <parse,exn> (string, list<char>)
   val chars = sym-list()
   (v,chars)
 
-fun read-loop() : <parse,exn> stmt
+fun read-loop() : <parse,exn,alphabets> stmt
   val state = token()
   val chars = first-of([sym-list, char-class])
   keyword(":")
@@ -157,13 +164,13 @@ fun read-loop() : <parse,exn> stmt
   val r = Var("$ read")
   For("$ read", chars, [Rule-stmt(Rule-text(state, r, r, d, next))])
 
-fun for-stmt(scope : list<string>) : <parse,exn,div> stmt
+fun for-stmt(scope : list<string>) : <parse,pure,alphabets> stmt
   keyword("FOR")
   val (v, chars) = first-of([class-loop, list-loop])
   val body = block(Cons(v, scope))
   For(v, chars, body)
 
-fun stmt(scope : list<string>) : <parse,pure> stmt
+fun stmt(scope : list<string>) : <parse,pure,alphabets> stmt
   first-of([
     { for-stmt(scope) },
     import-stmt,
@@ -172,7 +179,7 @@ fun stmt(scope : list<string>) : <parse,pure> stmt
     { Rule-stmt(rule(scope)) }
   ])
 
-fun block(scope : list<string>) : <parse,pure> list<stmt>
+fun block(scope : list<string>) : <parse,pure,alphabets> list<stmt>
   keyword("{")
   val body = zero-or-more { stmt(scope) }
   val line = current-input().string.split("\n").head("")
@@ -182,14 +189,24 @@ fun block(scope : list<string>) : <parse,pure> list<stmt>
   ])
   body
 
-fun tm() : <parse,pure> tm-def
+
+fun alphabet() : <parse> (string, list<char>)
+  keyword("ALPHABET")
+  val name = token()
+  keyword("=")
+  val chars = sym-list()
+  (name, chars)
+
+fun tm() : <parse,pure,alphabets> tm-def
   keyword("TM")
   val name = token()
   val body = block([])
   Tm-def(name, body)
 
-fun program() : <parse, pure> list<tm-def>
+fun program() : <parse,pure> list<tm-def>
   skip()
+  val found = zero-or-more(alphabet)
+  with handler { fun find-alphabet(name) found.lookup(fn(n) n == name) }
   zero-or-more(tm)
 
 pub fun parse-defs(text : string) : <pure> list<tm-def>
