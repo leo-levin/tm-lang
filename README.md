@@ -148,6 +148,24 @@ The machine `Ends` only works on `0`s and `1`s. If, say, we wanted to check full
 
 > That is everything the original `Palindrome` example needed!
 
+You can also name your own list with `ALPHABET`, and then use the name anywhere you could use `ALPHA`:
+
+```tm
+ALPHABET BITS = [0, 1]
+
+TM Ends {
+  FOR BITS $first {
+    start $first : > carry_$first
+    carry_$first BITS : > carry_$first
+    carry_$first _ : < check_$first
+    check_$first $first : | +yes
+    check_$first BITS : | -no
+  }
+}
+```
+
+`ALPHABET` lines go at the top of the file, above the first `TM`, and the `=` needs a space on each side.
+
 ## `IMPORT`
 
 Once a machine works, you can reuse it inside another machine.
@@ -207,7 +225,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 - When several rules match, the first one wins. Put specific rules above `ANY` / `ALPHA` / `ALNUM` lines, and put the `_` rule above an `ANY`.
 - If no rule matches, the machine rejects.
 - A variable has to be a whole piece of a state name: `carry_$first` works, `carry$first` doesn't.
-- Lists, `ALPHA`, `ALNUM` and `ANY` in the read slot always write back what they read. To write something else, use `FOR`.
+- Lists, `ALPHA`, `ALNUM`, `ANY` and your own `ALPHABET`s in the read slot always write back what they read. To write something else, use `FOR`.
 - A machine can only `IMPORT` machines defined above it, and the last machine in a file is the one that runs.
 - The tape is infinite in both directions.
 
@@ -215,7 +233,7 @@ Note that unfortunately `QUERY` doesn't work in the playground.
 
 Try it in the browser at [leo-levin.com/tm-lang](https://leo-levin.com/tm-lang/), or locally:
 
-There are two versions of the language, one in Koka and one in OCaml. They run the same programs.
+There are two versions of the language, one in Koka and one in OCaml. They run the same programs, except that only the Koka one has `ALPHABET`.
 
 Koka:
 

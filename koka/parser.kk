@@ -125,7 +125,7 @@ fun variable() : <parse,exn> string
   val tok = token()
   match tok.list
     Cons('$', Cons(_, _)) -> tok
-    _ -> throw("variable names start with $: " ++ tok)
+    _ -> throw("expected a variable like $x or an alphabet, but found: " ++ tok)
 
 effect alphabets
   fun find-alphabet(name : string) : maybe<list<char>>
